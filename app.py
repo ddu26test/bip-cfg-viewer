@@ -49,7 +49,7 @@ def build_curl_args(ip_address, api_version):
     if api_version not in API_VERSIONS:
         raise ValueError("La version d’API doit être 1.0 ou 2.0.")
     return CURL_ARGS + [
-        "https://{}/iAPI/db/cfg/ipsec".format(ip_address),
+        "https://{}/iAPI/db/cfg?depth=99".format(ip_address),
         "-H",
         "X-ERDF-API-VERSION:{}".format(api_version),
         "--stderr",

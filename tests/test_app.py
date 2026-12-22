@@ -65,7 +65,7 @@ class SshCommandTests(unittest.TestCase):
         self.assertEqual(command[0], "ssh")
         self.assertIn(app.SSH_TARGET, command)
         self.assertIn("ServerAliveInterval=60", command)
-        self.assertIn("https://192.168.2.10/iAPI/db/cfg/ipsec", command[-1])
+        self.assertIn("https://192.168.2.10/iAPI/db/cfg?depth=99", command[-1])
         self.assertIn("X-ERDF-API-VERSION:2.0", command[-1])
         self.assertNotIn("body.ipv4.address", command[-1])
         self.assertTrue(command[-1].startswith("curl "))
