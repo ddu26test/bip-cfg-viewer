@@ -11,7 +11,7 @@ Application web locale pour afficher le résultat JSON d’une requête HTTP ex�
 
 ## Prérequis
 
-- Python 3.8 ou plus récent
+- Python 3.6 ou plus récent (Python 3.8 ou plus récent recommandé)
 - client OpenSSH
 - clé SSH `~/.ssh/dominique_private_key.dat` et accès à `kamelia`
 - certificats présents sur `kamelia` aux chemins indiqués dans `app.py`

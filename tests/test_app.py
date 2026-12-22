@@ -27,8 +27,9 @@ class RemoteCurlTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(result["data"], {"address": "192.168.1.10"})
         kwargs = run_mock.call_args.kwargs
-        self.assertTrue(kwargs["capture_output"])
-        self.assertTrue(kwargs["text"])
+        self.assertEqual(kwargs["stdout"], subprocess.PIPE)
+        self.assertEqual(kwargs["stderr"], subprocess.PIPE)
+        self.assertTrue(kwargs["universal_newlines"])
         self.assertFalse(kwargs["check"])
 
     @patch("app.subprocess.run")

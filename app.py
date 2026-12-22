@@ -3,8 +3,9 @@ import os
 import shlex
 import subprocess
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from socketserver import ThreadingMixIn
 
 BASE_DIR = Path(__file__).resolve().parent
 INDEX_FILE = BASE_DIR / "static" / "index.html"
@@ -38,7 +39,7 @@ CURL_ARGS = [
 
 
 def build_ssh_command():
-    remote_command = shlex.join(CURL_ARGS)
+    remote_command = " ".join(shlex.quote(argument) for argument in CURL_ARGS)
     return [
         "ssh",
         "-T",
@@ -73,8 +74,9 @@ def run_remote_curl():
     try:
         completed = subprocess.run(
             build_ssh_command(),
-            capture_output=True,
-            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            universal_newlines=True,
             timeout=SSH_TIMEOUT,
             check=False,
         )
@@ -108,6 +110,10 @@ def run_remote_curl():
     elif completed.returncode != 0:
         result["warning"] = "SSH/curl a retourné un code d’erreur, mais un JSON a été trouvé."
     return result
+
+
+class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
+    daemon_threads = True
 
 
 class RequestHandler(BaseHTTPRequestHandler):
