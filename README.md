@@ -34,7 +34,7 @@ PORT=8080 python3 app.py
 
 ## Configuration
 
-Les paramètres SSH et les arguments curl sont dans `app.py`. La commande distante reprend les arguments fournis, y compris le dernier argument `body.ipv4.address`. Si cet argument est un filtre JSON et non une URL supplémentaire, retirez-le de `CURL_ARGS`.
+Les paramètres SSH et les arguments curl sont dans `app.py`. L’argument final `body.ipv4.address` a été retiré de `CURL_ARGS`, car `curl` l’interprétait comme un second hôte et retournait le code de sortie 6 après avoir récupéré le JSON.
 
 ## Tests
 

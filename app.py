@@ -34,7 +34,6 @@ CURL_ARGS = [
     "-vs",
     "-s",
     "-q",
-    "body.ipv4.address",
 ]
 
 
