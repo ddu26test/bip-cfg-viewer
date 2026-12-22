@@ -23,7 +23,7 @@ class RemoteCurlTests(unittest.TestCase):
         run_mock.return_value = subprocess.CompletedProcess(
             args=[], returncode=0, stdout='{"address":"192.168.1.10"}', stderr=""
         )
-        result = app.run_remote_curl()
+        result = app.run_remote_curl("192.168.1.198", "1.0")
         self.assertTrue(result["ok"])
         self.assertEqual(result["data"], {"address": "192.168.1.10"})
         kwargs = run_mock.call_args.kwargs
@@ -37,7 +37,7 @@ class RemoteCurlTests(unittest.TestCase):
         run_mock.return_value = subprocess.CompletedProcess(
             args=[], returncode=6, stdout='{"address":"192.168.1.10"}', stderr=""
         )
-        result = app.run_remote_curl()
+        result = app.run_remote_curl("192.168.1.198", "1.0")
         self.assertTrue(result["ok"])
         self.assertIn("warning", result)
 
@@ -46,7 +46,7 @@ class RemoteCurlTests(unittest.TestCase):
         run_mock.return_value = subprocess.CompletedProcess(
             args=[], returncode=1, stdout="error", stderr="failed"
         )
-        result = app.run_remote_curl()
+        result = app.run_remote_curl("192.168.1.198", "1.0")
         self.assertFalse(result["ok"])
         self.assertEqual(result["exitCode"], 1)
         self.assertIn("aucun JSON", result["error"])
@@ -54,21 +54,33 @@ class RemoteCurlTests(unittest.TestCase):
     @patch("app.subprocess.run")
     def test_handles_timeout(self, run_mock):
         run_mock.side_effect = subprocess.TimeoutExpired(cmd="ssh", timeout=app.SSH_TIMEOUT)
-        result = app.run_remote_curl()
+        result = app.run_remote_curl("192.168.1.198", "1.0")
         self.assertFalse(result["ok"])
         self.assertTrue(result["timedOut"])
 
 
 class SshCommandTests(unittest.TestCase):
-    def test_builds_fixed_ssh_command(self):
-        command = app.build_ssh_command()
+    def test_builds_ssh_command_with_requested_ip_and_version(self):
+        command = app.build_ssh_command("192.168.2.10", "2.0")
         self.assertEqual(command[0], "ssh")
         self.assertIn(app.SSH_TARGET, command)
         self.assertIn("ServerAliveInterval=60", command)
-        self.assertIn("https://192.168.1.198/iAPI/db/cfg/ipsec", command[-1])
-        self.assertIn("X-ERDF-API-VERSION:1.0", command[-1])
+        self.assertIn("https://192.168.2.10/iAPI/db/cfg/ipsec", command[-1])
+        self.assertIn("X-ERDF-API-VERSION:2.0", command[-1])
         self.assertNotIn("body.ipv4.address", command[-1])
         self.assertTrue(command[-1].startswith("curl "))
+
+    def test_rejects_ip_outside_fixed_prefix(self):
+        with self.assertRaises(ValueError):
+            app.build_ssh_command("10.0.0.1", "1.0")
+
+    def test_rejects_invalid_octet(self):
+        with self.assertRaises(ValueError):
+            app.build_ssh_command("192.168.1.256", "1.0")
+
+    def test_rejects_unsupported_api_version(self):
+        with self.assertRaises(ValueError):
+            app.build_ssh_command("192.168.1.1", "3.0")
 
 
 if __name__ == "__main__":

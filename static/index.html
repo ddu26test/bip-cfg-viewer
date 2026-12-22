@@ -8,9 +8,14 @@
     * { box-sizing: border-box; }
     body { margin: 0; background: #f4f6f8; color: #17202a; font-family: Arial, sans-serif; }
     main { max-width: 1000px; margin: 0 auto; padding: 32px 20px; }
-    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
+    header { margin-bottom: 20px; }
     h1 { margin: 0; font-size: 1.6rem; }
     p { margin: 4px 0 0; color: #5d6d7e; }
+    .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; margin: 20px 0; }
+    .field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+    .ip-input { display: flex; align-items: center; gap: 4px; }
+    input, select { padding: 8px; border: 1px solid #b8c2cc; border-radius: 6px; font: inherit; }
+    .octet { width: 72px; }
     button { border: 0; border-radius: 8px; background: #1f6feb; color: #ffffff; padding: 10px 16px; font-weight: 600; cursor: pointer; }
     button:disabled { opacity: 0.6; cursor: wait; }
     .status { margin: 16px 0; padding: 10px 12px; border-radius: 8px; background: #e9ecef; }
@@ -22,19 +27,61 @@
 <body>
   <main>
     <header>
-      <div>
-        <h1>BIP — IPsec</h1>
-        <p>Résultat de la requête exécutée sur kamelia</p>
-      </div>
-      <button id="refresh" type="button">Actualiser</button>
+      <h1>BIP — IPsec</h1>
+      <p>Résultat de la requête exécutée sur kamelia</p>
     </header>
-    <div id="status" class="status" role="status">Chargement…</div>
+    <section class="controls" aria-label="Paramètres de la requête">
+      <div class="field">
+        <span>IP LAN</span>
+        <div class="ip-input">
+          <span>192.168.</span>
+          <input id="third-octet" class="octet" type="number" min="0" max="255" value="1" aria-label="Troisième octet">
+          <span>.</span>
+          <input id="fourth-octet" class="octet" type="number" min="0" max="255" value="1" aria-label="Quatrième octet">
+        </div>
+      </div>
+      <label class="field" for="api-version">
+        <span>Version de l’API</span>
+        <select id="api-version">
+          <option value="" disabled>Choisir…</option>
+          <option value="1.0">1.0</option>
+          <option value="2.0">2.0</option>
+        </select>
+      </label>
+      <button id="refresh" type="button">Exécuter</button>
+    </section>
+    <div id="status" class="status" role="status">Choisissez l’IP LAN et la version de l’API.</div>
     <pre id="output"></pre>
   </main>
   <script>
     const button = document.getElementById("refresh");
     const statusElement = document.getElementById("status");
     const outputElement = document.getElementById("output");
+    const thirdOctetInput = document.getElementById("third-octet");
+    const fourthOctetInput = document.getElementById("fourth-octet");
+    const apiVersionSelect = document.getElementById("api-version");
+
+    function readOctet(input) {
+      return input.value.trim() === "" ? NaN : Number(input.value);
+    }
+
+    function isValidOctet(value) {
+      return Number.isInteger(value) && value >= 0 && value <= 255;
+    }
+
+    function defaultApiVersion(thirdOctet) {
+      if (thirdOctet === 1) {
+        return "1.0";
+      }
+      if (thirdOctet === 2 || thirdOctet === 3 || thirdOctet === 4) {
+        return "2.0";
+      }
+      return "";
+    }
+
+    function updateApiVersionDefault() {
+      apiVersionSelect.value = defaultApiVersion(readOctet(thirdOctetInput));
+    }
 
     function showDetails(result) {
       const details = [result.error, result.rawOutput, result.errorOutput].filter(Boolean);
@@ -46,7 +93,27 @@
       statusElement.className = "status";
       statusElement.textContent = "Exécution de la commande sur kamelia…";
       try {
-        const response = await fetch("/api/ipsec", { method: "POST" });
+        const thirdOctet = readOctet(thirdOctetInput);
+        const fourthOctet = readOctet(fourthOctetInput);
+        if (!isValidOctet(thirdOctet) || !isValidOctet(fourthOctet)) {
+          statusElement.className = "status error";
+          statusElement.textContent = "Les troisième et quatrième octets doivent être des nombres entre 0 et 255.";
+          outputElement.textContent = "";
+          return;
+        }
+        const apiVersion = apiVersionSelect.value;
+        if (!apiVersion) {
+          statusElement.className = "status error";
+          statusElement.textContent = "Choisissez une version d’API.";
+          outputElement.textContent = "";
+          return;
+        }
+        const ipAddress = `192.168.${thirdOctet}.${fourthOctet}`;
+        const response = await fetch("/api/ipsec", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ipAddress, apiVersion })
+        });
         const result = await response.json();
         if (result.data !== null && result.data !== undefined) {
           outputElement.textContent = JSON.stringify(result.data, null, 2);
@@ -55,7 +122,7 @@
         }
         if (result.ok) {
           statusElement.className = "status success";
-          statusElement.textContent = `Réponse reçue en ${result.durationMs} ms.`;
+          statusElement.textContent = `Réponse reçue pour ${ipAddress} avec l’API ${apiVersion} en ${result.durationMs} ms.`;
           if (result.warning) {
             statusElement.textContent += ` ${result.warning}`;
           }
@@ -72,8 +139,9 @@
       }
     }
 
+    thirdOctetInput.addEventListener("input", updateApiVersionDefault);
     button.addEventListener("click", refresh);
-    refresh();
+    updateApiVersionDefault();
   </script>
 </body>
 </html>

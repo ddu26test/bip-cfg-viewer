@@ -1,11 +1,11 @@
 # bip-ipsec-viewer
 
-Application web locale pour afficher le résultat JSON d’une requête HTTP exécutée sur `kamelia` via SSH. `kamelia` interroge ensuite le BIP à l’adresse `192.168.1.198`.
+Application web locale pour afficher le résultat JSON d’une requête HTTP exécutée sur `kamelia` via SSH. `kamelia` interroge ensuite le BIP à l’adresse IP choisie.
 
 ## Fonctionnement
 
-1. Le navigateur appelle le serveur local.
-2. Le serveur exécute via SSH la commande curl fixe sur `kamelia`.
+1. L’utilisateur choisit l’IP LAN et la version de l’API dans le navigateur.
+2. Le serveur local construit la commande curl et l’exécute via SSH sur `kamelia`.
 3. `kamelia` interroge le BIP avec les certificats indiqués.
 4. Le JSON retourné est affiché dans la page.
 
@@ -24,7 +24,7 @@ Vérifiez une première fois la connexion SSH depuis un terminal afin de valider
 python3 app.py
 ```
 
-Ouvrez [l’application locale](http://127.0.0.1:8000).
+Ouvrez [l’application locale](http://127.0.0.1:8000), choisissez l’IP LAN et la version de l’API, puis cliquez sur **Exécuter**.
 
 Pour utiliser un autre port :
 
@@ -34,7 +34,9 @@ PORT=8080 python3 app.py
 
 ## Configuration
 
-Les paramètres SSH et les arguments curl sont dans `app.py`. L’argument final `body.ipv4.address` a été retiré de `CURL_ARGS`, car `curl` l’interprétait comme un second hôte et retournait le code de sortie 6 après avoir récupéré le JSON.
+L’interface impose le préfixe `192.168.` et utilise par défaut l’IP `192.168.1.1`. La version d’API par défaut est `1.0` si le troisième octet vaut `1`, et `2.0` s’il vaut `2`, `3` ou `4`. Pour les autres valeurs du troisième octet, choisissez manuellement `1.0` ou `2.0`.
+
+Les paramètres SSH et les options curl sont dans `app.py`. L’argument `body.ipv4.address` n’est pas utilisé, car `curl` l’interprétait comme un second hôte.
 
 ## Tests
 
@@ -44,4 +46,4 @@ python3 -m unittest discover -s tests -v
 
 ## Sécurité
 
-Le serveur écoute uniquement sur `127.0.0.1`. Il n’exécute pas de commande arbitraire : la commande SSH/curl est fixe. La clé privée reste sur votre machine et n’est pas incluse dans le dépôt.
+Le serveur écoute uniquement sur `127.0.0.1`. L’IP doit commencer par `192.168.` avec quatre octets valides, et la version d’API doit être `1.0` ou `2.0`. La clé privée reste sur votre machine et n’est pas incluse dans le dépôt.
